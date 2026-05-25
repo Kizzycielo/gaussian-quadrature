@@ -96,7 +96,8 @@
                 <div class="form-group">
                     <label for="expr">Target Function f(x)</label>
                     <div class="input-wrapper">
-                        <input type="text" id="expr" value="x**3 + 2*x" placeholder="e.g., sin(x), x**2, exp(x), cos(x)">
+                        <!-- Updated default placeholder & initial value to use clean math format -->
+                        <input type="text" id="expr" value="x^3 + 2x" placeholder="e.g., x^3 + 2x, sin(x), 5x^2, exp(x)">
                     </div>
                 </div>
                 
@@ -155,27 +156,23 @@
     </div>
 
     <script>
+        // Translates textbook math notations (like 2x or x^3) into valid computer computing logic
+        function translateLiteralMathExpression(rawInput) {
+            let processed = rawInput.trim();
+            
+            // 1. Convert caret (^) signs to Python exponent operators (**)
+            processed = processed.replace(/\^/g, '**');
+            
+            // 2. Insert implicit multiplication between trailing numbers and variables: e.g., 2x -> 2*x
+            processed = processed.replace(/(\d+)([a-zA-Z(])/g, '$1*$2');
+            
+            // 3. Insert implicit multiplication between variables and opening parentheses: e.g., x(x+1) -> x*(x+1)
+            processed = processed.replace(/([xX)])(\()/g, '$1*$2');
+            
+            return processed;
+        }
+
         async function performQuadratureComputation() {
-            const payload = {
-                expression: document.getElementById('expr').value,
-                lower_bound: document.getElementById('lower').value,
-                upper_bound: document.getElementById('upper').value,
-                points: document.getElementById('points').value
-            };
+            const rawExpression = document.getElementById('expr').value;
+            const parsedExpression = translateLiteralMathExpression(rawExpression);
 
-            try {
-                const response = await fetch('/calculate', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                
-                const data = await response.json();
-                if (data.error) {
-                    alert("Error: " + data.error);
-                    return;
-                }
-
-                document.getElementById('res-approx').innerText = data.approx;
-                document.getElementById('res-exact').innerText = data.exact;
-                document.getElementById('res-error').innerText = data.abs_error;
