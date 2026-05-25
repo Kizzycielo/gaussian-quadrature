@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaussian Quadrature Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="split-container">
+        
+        <!-- LEFT PANEL: MATHEMATICAL DISCUSSION & WORKED EXAMPLES -->
+        <div class="pane pane-left">
+            <header style="margin-bottom: 2.5rem;">
+                <h1>Numerical Methods</h1>
+                <p style="margin: 0;">Gaussian Quadrature Integration Engine</p>
+            </header>
+
+            <!-- SECTION 1: MATHEMATICAL DISCUSSION -->
+            <section class="card">
+                <h2>1. Mathematical Discussion</h2>
+                <p>
+                    Quadrature formulas estimate definite integrals of a function using weighted sums of function evaluations. Standard interpolating schemes like Newton–Cotes evaluate functions at strictly even spacing intervals. However, a <strong>Gaussian Quadrature</strong> maximizes accuracy by allowing both node selection and weight distributions to vary freely.
+                </p>
+                <p>
+                    This framework achieves exact numerical evaluation for polynomials up to a maximum degree of <strong>2n - 1</strong> using only <em>n</em> points. The integration nodes correspond exactly to the roots of the <em>n</em>-degree orthogonal Legendre Polynomial over the normalized region [-1, 1].
+                </p>
+                <h3>Interval Optimization Mapping</h3>
+                <p>To integrate across a custom domain [a, b], coordinates must transform to the standardized [-1, 1] interval via linear substitution:</p>
+                <div class="math-block">
+                    x = [ (b - a)t + (a + b) ] / 2 <br>
+                    dx = [ (b - a) / 2 ] dt
+                </div>
+                <p>The resulting integration equation simplifies to:</p>
+                <div class="math-block">
+                    &int;<sub>a</sub><sup>b</sup> f(x)dx = [ (b - a) / 2 ] &sum;<sub>i=1</sub><sup>n</sup> w<sub>i</sub> f(x(t<sub>i</sub>))
+                </div>
+            </section>
+
+            <!-- SECTION 2: WORKED EXAMPLES -->
+            <section class="card">
+                <h2>2. Worked Examples</h2>
+                
+                <h3>Example A: 2-Point Integration</h3>
+                <p>Evaluate: <strong>&int;<sub>0</sub><sup>2</sup> (x<sup>3</sup> + 2x) dx</strong> (Analytical Solution = 8.0)</p>
+                <p>With a = 0, b = 2, our domain conversion yields x = t + 1 and multiplier value = 1.</p>
+                <ul>
+                    <li>Node 1: t<sub>1</sub> = -0.577350 &rarr; x<sub>1</sub> = 0.422650 &rarr; f(x<sub>1</sub>) = 0.920801</li>
+                    <li>Node 2: t<sub>2</sub> = 0.577350 &rarr; x<sub>2</sub> = 1.577350 &rarr; f(x<sub>2</sub>) = 7.079199</li>
+                    <li>Weights: w<sub>1</sub> = 1.0, w<sub>2</sub> = 1.0</li>
+                </ul>
+                <p><strong>Result:</strong> 1.0 &times; (1.0 &times; 0.920801 + 1.0 &times; 7.079199) = 8.000000 (Matches precisely because the polynomial degree is 3, which satisfies the precision limit).</p>
+
+                <hr style="border:0; border-top:1px solid var(--border-color); margin:1.5rem 0;">
+
+                <h3>Example B: 3-Point Integration</h3>
+                <p>Evaluate: <strong>&int;<sub>0</sub><sup>1</sup> exp(x) dx</strong> (Analytical Solution &approx; 1.71828183)</p>
+                <p>With a = 0, b = 1, our linear substitution formulas determine values for x = 0.5t + 0.5 and multiplier = 0.5.</p>
+                <ul>
+                    <li>Node 1: t<sub>1</sub> = -0.774597 &rarr; x<sub>1</sub> = 0.112702 &rarr; f(x<sub>1</sub>) = 1.119299</li>
+                    <li>Node 2: t<sub>2</sub> = 0.000000 &rarr; x<sub>2</sub> = 0.500000 &rarr; f(x<sub>2</sub>) = 1.648721</li>
+                    <li>Node 3: t<sub>3</sub> = 0.774597 &rarr; x<sub>3</sub> = 0.887298 &rarr; f(x<sub>3</sub>) = 2.428515</li>
+                </ul>
+                <p><strong>Result:</strong> 0.5 &times; [ (0.555556 &times; 1.119299) + (0.888889 &times; 1.648721) + (0.555556 &times; 2.428515) ] &approx; 1.71828101.</p>
+            </section>
+        </div>
+
+        <!-- RIGHT PANEL: INTERACTIVE CALCULATOR & LIVE OUTPUT -->
+        <div class="pane pane-right">
+            <section class="card">
+                <h2>3. Interactive Calculator</h2>
+                <div class="form-group">
+                    <label for="expr">Target Function f(x)</label>
+                    <input type="text" id="expr" value="x**3 + 2*x" placeholder="e.g., sin(x), x**2, exp(x), cos(x)">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="lower">Lower Boundary (a)</label>
+                        <input type="number" id="lower" value="0" step="any">
+                    </div>
+                    <div class="form-group">
+                        <label for="upper">Upper Boundary (b)</label>
+                        <input type="number" id="upper" value="2" step="any">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="points">Evaluation Nodes (n)</label>
+                    <select id="points">
+                        <option value="2">2-Point Rule</option>
+                        <option value="3" selected>3-Point Rule</option>
+                        <option value="4">4-Point Rule</option>
+                        <option value="5">5-Point Rule</option>
+                    </select>
+                </div>
+                <button onclick="performQuadratureComputation()">Run Integration Analysis</button>
+
+                <div id="output" style="display:none;">
+                    <div class="result-box">
+                        <h3>Integration Summary</h3>
+                        <p><strong>Approximated Value:</strong> <span id="res-approx" style="color:var(--accent-gold); font-weight:bold;"></span></p>
+                        <p><strong>Baseline Mesh Integral:</strong> <span id="res-exact"></span></p>
+                        <p><strong>Absolute Deviation Error:</strong> <span id="res-error"></span></p>
+                    </div>
+
+                    <h3 style="margin-top:2rem;">Coordinate Mapping & Calculations</h3>
+                    <p>Domain Scaler Multiplier (b - a)/2: <span id="res-mult" style="color:var(--accent-gold);"></span></p>
+                    <table id="steps-table">
+                        <thead>
+                            <tr>
+                                <th>Point (i)</th>
+                                <th>Node (t<sub>i</sub>)</th>
+                                <th>Weight (w<sub>i</sub>)</th>
+                                <th>Mapped (x<sub>i</sub>)</th>
+                                <th>Value f(x<sub>i</sub>)</th>
+                                <th>Contribution</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <script>
+        async function performQuadratureComputation() {
+            const payload = {
+                expression: document.getElementById('expr').value,
+                lower_bound: document.getElementById('lower').value,
+                upper_bound: document.getElementById('upper').value,
+                points: document.getElementById('points').value
+            };
+
+            try {
+                const response = await fetch('/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                if (data.error) {
+                    alert("Error: " + data.error);
+                    return;
+                }
+
+                document.getElementById('res-approx').innerText = data.approx;
+                document.getElementById('res-exact').innerText = data.exact;
+                document.getElementById('res-error').innerText = data.abs_error;
+                document.getElementById('res-mult').innerText = data.multiplier;
+
+                const tbody = document.getElementById('steps-table').querySelector('tbody');
+                tbody.innerHTML = '';
+                
+                data.steps.forEach(step => {
+                    const row = `<tr>
+                        <td>${step.index}</td>
+                        <td>${step.t_i}</td>
+                        <td>${step.w_i}</td>
+                        <td>${step.x_i}</td>
+                        <td>${step.f_xi}</td>
+                        <td>${step.contribution}</td>
+                    </tr>`;
+                    tbody.innerHTML += row;
+                });
+
+                document.getElementById('output').style.display = 'block';
+            } catch (err) {
+                alert("Failed connecting to backend API processor.");
+            }
+        }
+    </script>
+</body>
+</html>
