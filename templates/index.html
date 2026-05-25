@@ -27,13 +27,36 @@
                 </p>
                 <h3>Interval Optimization Mapping</h3>
                 <p>To integrate across a custom domain [a, b], coordinates must transform to the standardized [-1, 1] interval via linear substitution:</p>
+                
                 <div class="math-block">
-                    x = [ (b - a)t + (a + b) ] / 2 <br>
-                    dx = [ (b - a) / 2 ] dt
+                    <div class="math-row">
+                        <span class="math-var">x</span> = 
+                        <div class="fraction">
+                            <span class="numerator">(b - a)t + (a + b)</span>
+                            <span class="denominator">2</span>
+                        </div>
+                    </div>
+                    <div class="math-row" style="margin-top: 1rem;">
+                        <span class="math-var">dx</span> = 
+                        <div class="fraction">
+                            <span class="numerator">(b - a)</span>
+                            <span class="denominator">2</span>
+                        </div>
+                        <span class="math-var">dt</span>
+                    </div>
                 </div>
+
                 <p>The resulting integration equation simplifies to:</p>
+                
                 <div class="math-block">
-                    &int;<sub>a</sub><sup>b</sup> f(x)dx = [ (b - a) / 2 ] &sum;<sub>i=1</sub><sup>n</sup> w<sub>i</sub> f(x(t<sub>i</sub>))
+                    <div class="math-row">
+                        <span class="integral">&int;</span><span class="sub-sup"><sub>a</sub><sup>b</sup></span> <span class="math-var">f(x)dx</span> = 
+                        <div class="fraction">
+                            <span class="numerator">(b - a)</span>
+                            <span class="denominator">2</span>
+                        </div>
+                        <span class="summation">&sum;</span><span class="sub-sup"><sub>i=1</sub><sup>n</sup></span> <span class="math-var">w<sub>i</sub> f(x(t<sub>i</sub>))</span>
+                    </div>
                 </div>
             </section>
 
@@ -67,22 +90,27 @@
 
         <!-- RIGHT PANEL: INTERACTIVE CALCULATOR & LIVE OUTPUT -->
         <div class="pane pane-right">
-            <section class="card">
+            <section class="card calculator-card">
                 <h2>3. Interactive Calculator</h2>
+                
                 <div class="form-group">
                     <label for="expr">Target Function f(x)</label>
-                    <input type="text" id="expr" value="x**3 + 2*x" placeholder="e.g., sin(x), x**2, exp(x), cos(x)">
+                    <div class="input-wrapper">
+                        <input type="text" id="expr" value="x**3 + 2*x" placeholder="e.g., sin(x), x**2, exp(x), cos(x)">
+                    </div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                
+                <div class="calculator-grid">
                     <div class="form-group">
-                        <label for="lower">Lower Boundary (a)</label>
+                        <label for="lower">Lower Limit (a)</label>
                         <input type="number" id="lower" value="0" step="any">
                     </div>
                     <div class="form-group">
-                        <label for="upper">Upper Boundary (b)</label>
+                        <label for="upper">Upper Limit (b)</label>
                         <input type="number" id="upper" value="2" step="any">
                     </div>
                 </div>
+                
                 <div class="form-group">
                     <label for="points">Evaluation Nodes (n)</label>
                     <select id="points">
@@ -92,7 +120,8 @@
                         <option value="5">5-Point Rule</option>
                     </select>
                 </div>
-                <button onclick="performQuadratureComputation()">Run Integration Analysis</button>
+                
+                <button class="calc-btn" onclick="performQuadratureComputation()">Run Integration Analysis</button>
 
                 <div id="output" style="display:none;">
                     <div class="result-box">
@@ -102,21 +131,23 @@
                         <p><strong>Absolute Deviation Error:</strong> <span id="res-error"></span></p>
                     </div>
 
-                    <h3 style="margin-top:2rem;">Coordinate Mapping & Calculations</h3>
-                    <p>Domain Scaler Multiplier (b - a)/2: <span id="res-mult" style="color:var(--accent-gold);"></span></p>
-                    <table id="steps-table">
-                        <thead>
-                            <tr>
-                                <th>Point (i)</th>
-                                <th>Node (t<sub>i</sub>)</th>
-                                <th>Weight (w<sub>i</sub>)</th>
-                                <th>Mapped (x<sub>i</sub>)</th>
-                                <th>Value f(x<sub>i</sub>)</th>
-                                <th>Contribution</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
+                    <h3 style="margin-top:2.5rem;">Coordinate Mapping & Calculations</h3>
+                    <p style="font-size:0.9rem; margin-bottom:1rem;">Domain Scaler Multiplier (b - a)/2: <span id="res-mult" style="color:var(--accent-gold); font-weight:bold;"></span></p>
+                    <div style="overflow-x: auto; border-radius: 16px;">
+                        <table id="steps-table">
+                            <thead>
+                                <tr>
+                                    <th>Point (i)</th>
+                                    <th>Node (t<sub>i</sub>)</th>
+                                    <th>Weight (w<sub>i</sub>)</th>
+                                    <th>Mapped (x<sub>i</sub>)</th>
+                                    <th>Value f(x<sub>i</sub>)</th>
+                                    <th>Contribution</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
         </div>
@@ -148,28 +179,3 @@
                 document.getElementById('res-approx').innerText = data.approx;
                 document.getElementById('res-exact').innerText = data.exact;
                 document.getElementById('res-error').innerText = data.abs_error;
-                document.getElementById('res-mult').innerText = data.multiplier;
-
-                const tbody = document.getElementById('steps-table').querySelector('tbody');
-                tbody.innerHTML = '';
-                
-                data.steps.forEach(step => {
-                    const row = `<tr>
-                        <td>${step.index}</td>
-                        <td>${step.t_i}</td>
-                        <td>${step.w_i}</td>
-                        <td>${step.x_i}</td>
-                        <td>${step.f_xi}</td>
-                        <td>${step.contribution}</td>
-                    </tr>`;
-                    tbody.innerHTML += row;
-                });
-
-                document.getElementById('output').style.display = 'block';
-            } catch (err) {
-                alert("Failed connecting to backend API processor.");
-            }
-        }
-    </script>
-</body>
-</html>
